@@ -1,0 +1,124 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+
+<BorderPane xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="com.hostel.controller.StudentDashboardController">
+    <top>
+        <HBox styleClass="header-bar" alignment="CENTER_LEFT" spacing="15">
+            <VBox HBox.hgrow="ALWAYS">
+                <Label text="Student Portal - Hostel Management" styleClass="header-title"/>
+                <Label fx:id="welcomeLabel" text="Welcome" styleClass="header-subtitle"/>
+            </VBox>
+            <Button text="Refresh All" styleClass="btn-secondary" onAction="#refreshAll"/>
+            <Button text="Logout" styleClass="btn-danger" onAction="#handleLogout"/>
+        </HBox>
+    </top>
+
+    <center>
+        <TabPane tabClosingPolicy="UNAVAILABLE">
+            <!-- Tab 1: Room & Swap -->
+            <Tab text="My Room &amp; Swap">
+                <VBox spacing="15" style="-fx-padding: 18;">
+                    <VBox styleClass="card" spacing="8">
+                        <Label text="Assigned Room Details" styleClass="section-title"/>
+                        <Label fx:id="roomInfoLabel" text="Loading..."/>
+                        <Label text="Roommates:" style="-fx-font-weight: bold;"/>
+                        <ListView fx:id="roommatesListView" prefHeight="100"/>
+                    </VBox>
+
+                    <VBox styleClass="card" spacing="10">
+                        <Label text="Request Room Swap" styleClass="section-title"/>
+                        <HBox spacing="10">
+                            <TextField fx:id="swapBlockField" promptText="Target Block (e.g. A)" prefWidth="140"/>
+                            <TextField fx:id="swapRoomField" promptText="Target Room (e.g. 102)" prefWidth="150"/>
+                            <TextField fx:id="swapBedField" promptText="Target Bed (e.g. B1)" prefWidth="140"/>
+                            <TextField fx:id="swapReasonField" promptText="Reason for swap" HBox.hgrow="ALWAYS"/>
+                            <Button text="Submit Swap" styleClass="btn-primary" onAction="#handleRoomSwap"/>
+                        </HBox>
+                    </VBox>
+                </VBox>
+            </Tab>
+
+            <!-- Tab 2: Outpasses -->
+            <Tab text="Outpasses">
+                <VBox spacing="15" style="-fx-padding: 18;">
+                    <VBox styleClass="card" spacing="10">
+                        <Label text="Request Outpass" styleClass="section-title"/>
+                        <HBox spacing="10">
+                            <ComboBox fx:id="outpassTypeCombo" promptText="Type" prefWidth="140"/>
+                            <TextField fx:id="outpassDestField" promptText="Destination" prefWidth="160"/>
+                            <TextField fx:id="outpassFromField" promptText="From (YYYY-MM-DD)" prefWidth="140"/>
+                            <TextField fx:id="outpassToField" promptText="To (YYYY-MM-DD)" prefWidth="140"/>
+                            <TextField fx:id="outpassReasonField" promptText="Reason" HBox.hgrow="ALWAYS"/>
+                            <Button text="Submit" styleClass="btn-primary" onAction="#handleCreateOutpass"/>
+                        </HBox>
+                    </VBox>
+
+                    <TableView fx:id="outpassTable" VBox.vgrow="ALWAYS">
+                        <columns>
+                            <TableColumn fx:id="opTypeCol" text="Type" prefWidth="110"/>
+                            <TableColumn fx:id="opDestCol" text="Destination" prefWidth="150"/>
+                            <TableColumn fx:id="opFromCol" text="From" prefWidth="110"/>
+                            <TableColumn fx:id="opToCol" text="To" prefWidth="110"/>
+                            <TableColumn fx:id="opReasonCol" text="Reason" prefWidth="240"/>
+                            <TableColumn fx:id="opStatusCol" text="Status" prefWidth="110"/>
+                        </columns>
+                    </TableView>
+                </VBox>
+            </Tab>
+
+            <!-- Tab 3: Maintenance Tickets -->
+            <Tab text="Maintenance Tickets">
+                <VBox spacing="15" style="-fx-padding: 18;">
+                    <VBox styleClass="card" spacing="10">
+                        <Label text="Raise Maintenance Ticket" styleClass="section-title"/>
+                        <HBox spacing="10">
+                            <ComboBox fx:id="ticketCategoryCombo" promptText="Category" prefWidth="150"/>
+                            <TextField fx:id="ticketTitleField" promptText="Short Title" prefWidth="200"/>
+                            <TextField fx:id="ticketDescField" promptText="Description" HBox.hgrow="ALWAYS"/>
+                            <Button text="Create Ticket" styleClass="btn-primary" onAction="#handleCreateTicket"/>
+                        </HBox>
+                    </VBox>
+
+                    <TableView fx:id="ticketTable" VBox.vgrow="ALWAYS">
+                        <columns>
+                            <TableColumn fx:id="tkCategoryCol" text="Category" prefWidth="120"/>
+                            <TableColumn fx:id="tkTitleCol" text="Title" prefWidth="180"/>
+                            <TableColumn fx:id="tkDescCol" text="Description" prefWidth="280"/>
+                            <TableColumn fx:id="tkStatusCol" text="Status" prefWidth="120"/>
+                            <TableColumn fx:id="tkAssignedCol" text="Assigned To" prefWidth="150"/>
+                        </columns>
+                    </TableView>
+                </VBox>
+            </Tab>
+
+            <!-- Tab 4: Mess Menu & Opt-Out -->
+            <Tab text="Mess &amp; Opt-Out">
+                <VBox spacing="15" style="-fx-padding: 18;">
+                    <VBox styleClass="card" spacing="10">
+                        <Label text="Submit Meal Opt-Out (Before Cutoff)" styleClass="section-title"/>
+                        <HBox spacing="10">
+                            <TextField fx:id="optOutDateField" promptText="Date (YYYY-MM-DD)" prefWidth="150"/>
+                            <ComboBox fx:id="optOutMealCombo" promptText="Meal Type" prefWidth="150"/>
+                            <TextField fx:id="optOutReasonField" promptText="Reason (optional)" HBox.hgrow="ALWAYS"/>
+                            <Button text="Submit Opt-Out" styleClass="btn-primary" onAction="#handleMessOptOut"/>
+                        </HBox>
+                    </VBox>
+
+                    <TableView fx:id="messMenuTable" VBox.vgrow="ALWAYS">
+                        <columns>
+                            <TableColumn fx:id="mmDayCol" text="Day" prefWidth="110"/>
+                            <TableColumn fx:id="mmBreakfastCol" text="Breakfast" prefWidth="200"/>
+                            <TableColumn fx:id="mmLunchCol" text="Lunch" prefWidth="220"/>
+                            <TableColumn fx:id="mmSnacksCol" text="Snacks" prefWidth="180"/>
+                            <TableColumn fx:id="mmDinnerCol" text="Dinner" prefWidth="220"/>
+                        </columns>
+                    </TableView>
+                </VBox>
+            </Tab>
+        </TabPane>
+    </center>
+</BorderPane>

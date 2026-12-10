@@ -1,0 +1,51 @@
+# Hostel Management System
+
+A full-stack Hostel Management System with a **JavaFX** desktop client, **Node.js / Express** REST API (`/api/v1`) with **JWT + RBAC** (`STUDENT`, `WARDEN`, `ADMIN`), and **MongoDB** (Mongoose).
+
+---
+
+## Project Structure
+
+- `backend/` — Node.js + Express + Mongoose REST API (`/api/v1`)
+- `frontend/` — JavaFX 21 Maven desktop application (`java.net.http.HttpClient`, Jackson, `javafx.concurrent.Task`, FXML + CSS)
+
+---
+
+## Prerequisites
+
+- **Node.js** (v18+) & **npm**
+- **MongoDB** running locally on `mongodb://127.0.0.1:27017` (or set `MONGO_URI` in `backend/.env`)
+- **Java JDK 17+** & **Maven 3.8+**
+
+---
+
+## 1. Run the Backend & Seed MongoDB
+
+```powershell
+cd backend
+npm install
+npm run seed
+npm start
+```
+
+The API server starts at `http://localhost:5000/api/v1`.
+
+### Sample Accounts (password: `password123`)
+| Role | Email | User ID |
+|---|---|---|
+| `STUDENT` | `varshini@hostel.edu` | `STU001` |
+| `STUDENT` | `ananya@hostel.edu` | `STU002` |
+| `STUDENT` | `rohan@hostel.edu` | `STU003` |
+| `WARDEN` | `warden@hostel.edu` | `WRD001` |
+| `ADMIN` | `admin@hostel.edu` | `ADM001` |
+
+---
+
+## 2. Run the JavaFX Desktop App
+
+```powershell
+cd frontend
+mvn javafx:run
+```
+
+All HTTP requests run on background threads via `javafx.concurrent.Task`, keeping the JavaFX Application Thread responsive.
