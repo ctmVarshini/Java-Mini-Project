@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # Hostel Management System
 
 A full-stack Hostel Management System with a **JavaFX** desktop client, **Node.js / Express** REST API (`/api/v1`) with **JWT + RBAC** (`STUDENT`, `WARDEN`, `ADMIN`), and **MongoDB** (Mongoose).
@@ -49,3 +50,7 @@ mvn javafx:run
 ```
 
 All HTTP requests run on background threads via `javafx.concurrent.Task`, keeping the JavaFX Application Thread responsive.
+=======
+# Java-Mini-Project
+A complete desktop Hostel Management System built with JavaFX, Spring Boot, and MySQL. Helps hostel wardens and admins easily manage student admissions, room allocations, Sharing or Single room and fee records in one place.
+>>>>>>> 2b1a3147c0b01ed65f2adc46a2f46b1691dbd98f
