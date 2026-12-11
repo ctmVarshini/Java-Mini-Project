@@ -21,6 +21,7 @@ com\hostel\controller\WardenDashboardController$10.class
 com\hostel\controller\WardenDashboardController$8.class
 com\hostel\controller\RegisterController.class
 com\hostel\util\TaskRunner.class
+com\hostel\controller\StudentDashboardController$7.class
 com\hostel\model\AttendanceLog.class
 com\hostel\controller\WardenDashboardController.class
 com\hostel\controller\StudentDashboardController$3.class
@@ -29,10 +30,12 @@ com\hostel\util\SessionManager.class
 com\hostel\model\User.class
 com\hostel\controller\WardenDashboardController$4.class
 com\hostel\model\Asset.class
+com\hostel\controller\StudentDashboardController$6.class
 com\hostel\controller\WardenDashboardController$1.class
 com\hostel\controller\WardenDashboardController$11.class
 com\hostel\model\MessMenu.class
 com\hostel\model\RollCall.class
+com\hostel\controller\WardenDashboardController$12.class
 com\hostel\model\Invoice.class
 com\hostel\controller\WardenDashboardController$7.class
 com\hostel\controller\StudentDashboardController$2.class

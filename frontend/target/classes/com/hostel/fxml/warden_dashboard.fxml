@@ -106,6 +106,40 @@
                     </HBox>
                 </VBox>
             </Tab>
+            <Tab text="Lost &amp; Found Management">
+                <VBox spacing="12" style="-fx-padding: 14;">
+                    <VBox styleClass="card" spacing="6">
+                        <Label text="Lost &amp; Found Reports and Ownership Claims" styleClass="section-title"/>
+                        <Label text="Review pending reports and claims, then update their status. Selecting View shows the full description and optional photograph." wrapText="true"/>
+                    </VBox>
+                    <HBox alignment="CENTER_LEFT" spacing="10">
+                        <Label text="All reports and history" styleClass="section-title" HBox.hgrow="ALWAYS"/>
+                        <Button text="Refresh" styleClass="btn-secondary" onAction="#refreshAll"/>
+                    </HBox>
+                    <TableView fx:id="lostAndFoundTable" VBox.vgrow="ALWAYS">
+                        <columns>
+                            <TableColumn fx:id="lostFoundIdCol" text="Report ID" prefWidth="82"/>
+                            <TableColumn fx:id="lostFoundItemCol" text="Item" prefWidth="125"/>
+                            <TableColumn fx:id="lostFoundTypeCol" text="Type" prefWidth="70"/>
+                            <TableColumn fx:id="lostFoundCategoryCol" text="Category" prefWidth="100"/>
+                            <TableColumn fx:id="lostFoundReporterCol" text="Reported By" prefWidth="140"/>
+                            <TableColumn fx:id="lostFoundLocationCol" text="Location" prefWidth="120"/>
+                            <TableColumn fx:id="lostFoundDateCol" text="Date Reported" prefWidth="155"/>
+                            <TableColumn fx:id="lostFoundStatusCol" text="Status / Claim" prefWidth="145"/>
+                            <TableColumn fx:id="lostFoundActionsCol" text="Actions" prefWidth="75" sortable="false"/>
+                        </columns>
+                    </TableView>
+                    <HBox spacing="8" alignment="CENTER_LEFT">
+                        <Button text="Approve Report" styleClass="btn-success" onAction="#approveLostAndFoundReport"/>
+                        <Button text="Reject Report" styleClass="btn-danger" onAction="#rejectLostAndFoundReport"/>
+                        <Separator orientation="VERTICAL" prefHeight="28"/>
+                        <Button text="Approve Claim" styleClass="btn-primary" onAction="#approveLostAndFoundClaim"/>
+                        <Button text="Reject Claim" styleClass="btn-secondary" onAction="#rejectLostAndFoundClaim"/>
+                        <Button text="Mark Returned" styleClass="btn-secondary" onAction="#markLostAndFoundReturned"/>
+                        <Button text="Delete" styleClass="btn-danger" onAction="#deleteLostAndFoundReport"/>
+                    </HBox>
+                </VBox>
+            </Tab>
             <!-- Tab 1: Rooms & Allocations -->
             <Tab text="Rooms &amp; Allocations">
                 <VBox spacing="14" style="-fx-padding: 18;">

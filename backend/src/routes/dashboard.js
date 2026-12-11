@@ -5,6 +5,7 @@ const Outpass = require('../models/Outpass');
 const Ticket = require('../models/Ticket');
 const AttendanceLog = require('../models/AttendanceLog');
 const Emergency = require('../models/Emergency');
+const LostAndFound = require('../models/LostAndFound');
 const { authenticate, authorize } = require('../middleware/auth');
 
 const router = express.Router();
@@ -18,7 +19,7 @@ router.get('/stats', authenticate, authorize('WARDEN', 'ADMIN'), async (req, res
 
     const [
       students, rooms, bedTotals, pendingOutpasses, approvedOutpasses,
-      openComplaints, resolvedComplaints, checkInsToday, checkOutsToday, activeEmergencyRequests,
+      openComplaints, resolvedComplaints, checkInsToday, checkOutsToday, activeEmergencyRequests, activeLostAndFound,
       complaintStatusRows, monthlyComplaintRows, monthlyOutpassRows
     ] = await Promise.all([
       User.countDocuments({ role: 'STUDENT' }),
@@ -43,6 +44,7 @@ router.get('/stats', authenticate, authorize('WARDEN', 'ADMIN'), async (req, res
       AttendanceLog.countDocuments({ action: 'ENTRY', timestamp: { $gte: startOfToday, $lt: startOfTomorrow } }),
       AttendanceLog.countDocuments({ action: 'EXIT', timestamp: { $gte: startOfToday, $lt: startOfTomorrow } }),
       Emergency.countDocuments({ status: { $in: ['ACTIVE', 'ACKNOWLEDGED'] } }),
+      LostAndFound.countDocuments({ status: { $in: ['APPROVED', 'CLAIMED'] } }),
       Ticket.aggregate([{ $group: { _id: '$status', count: { $sum: 1 } } }]),
       Ticket.aggregate([
         { $match: { createdAt: { $gte: firstMonth } } },
@@ -85,8 +87,8 @@ router.get('/stats', authenticate, authorize('WARDEN', 'ADMIN'), async (req, res
       checkOutsToday,
       activeEmergencyRequests,
       emergencyFeatureAvailable: true,
-      lostAndFound: null,
-      lostAndFoundFeatureAvailable: false,
+      lostAndFound: activeLostAndFound,
+      lostAndFoundFeatureAvailable: true,
       charts: {
         bedOccupancy: [
           { name: 'Occupied', value: bed.occupied },

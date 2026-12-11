@@ -14,6 +14,8 @@ import javafx.fxml.FXML;
 import javafx.scene.control.*;
 import javafx.scene.control.cell.PropertyValueFactory;
 import javafx.scene.chart.*;
+import javafx.scene.image.Image;
+import javafx.scene.image.ImageView;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.VBox;
 import javafx.geometry.Insets;
@@ -37,6 +39,9 @@ public class WardenDashboardController {
     @FXML private TableColumn<Emergency, String> emergencyStudentCol, emergencyUsnCol, emergencyRoomCol;
     @FXML private TableColumn<Emergency, String> emergencyTypeCol, emergencyDescriptionCol, emergencyLocationCol;
     @FXML private TableColumn<Emergency, String> emergencyTimeCol, emergencyStatusCol;
+    @FXML private TableView<LostAndFound> lostAndFoundTable;
+    @FXML private TableColumn<LostAndFound, String> lostFoundIdCol, lostFoundItemCol, lostFoundTypeCol, lostFoundCategoryCol;
+    @FXML private TableColumn<LostAndFound, String> lostFoundReporterCol, lostFoundLocationCol, lostFoundDateCol, lostFoundStatusCol, lostFoundActionsCol;
     @FXML private Button notificationBellButton;
     @FXML private Label notificationUnreadBadge;
     private NotificationCenter notificationCenter;
@@ -220,6 +225,22 @@ public class WardenDashboardController {
                         ? "-fx-background-color: #fee2e2; -fx-font-weight: bold;" : "");
             }
         });
+        lostFoundIdCol.setCellValueFactory(new PropertyValueFactory<>("reportIdShort"));
+        lostFoundItemCol.setCellValueFactory(new PropertyValueFactory<>("itemName"));
+        lostFoundTypeCol.setCellValueFactory(new PropertyValueFactory<>("reportType"));
+        lostFoundCategoryCol.setCellValueFactory(new PropertyValueFactory<>("category"));
+        lostFoundReporterCol.setCellValueFactory(new PropertyValueFactory<>("reportedByName"));
+        lostFoundLocationCol.setCellValueFactory(new PropertyValueFactory<>("location"));
+        lostFoundDateCol.setCellValueFactory(new PropertyValueFactory<>("displayCreatedAt"));
+        lostFoundStatusCol.setCellValueFactory(new PropertyValueFactory<>("statusSummary"));
+        lostFoundActionsCol.setCellFactory(column -> new TableCell<>() {
+            private final Button viewButton = new Button("View");
+            { viewButton.setOnAction(event -> showLostAndFoundDetails(getTableRow().getItem())); }
+            @Override protected void updateItem(String item, boolean empty) {
+                super.updateItem(item, empty);
+                setGraphic(empty ? null : viewButton);
+            }
+        });
     }
 
     @FXML
@@ -315,6 +336,69 @@ public class WardenDashboardController {
     private void refreshEmergencies() {
         TaskRunner.run(() -> ApiClient.getList("/emergencies", new TypeReference<List<Emergency>>() {}),
                 list -> emergencyTable.setItems(FXCollections.observableArrayList(list)));
+        loadLostAndFoundReports();
+    }
+
+    private void loadLostAndFoundReports() {
+        TaskRunner.run(() -> ApiClient.getList("/lost-and-found", new TypeReference<List<LostAndFound>>() {}),
+                list -> lostAndFoundTable.setItems(FXCollections.observableArrayList(list)));
+    }
+
+    @FXML private void approveLostAndFoundReport() { updateLostAndFound("decision", "APPROVED"); }
+    @FXML private void rejectLostAndFoundReport() { updateLostAndFound("decision", "REJECTED"); }
+    @FXML private void approveLostAndFoundClaim() { updateLostAndFound("claim-decision", "APPROVED"); }
+    @FXML private void rejectLostAndFoundClaim() { updateLostAndFound("claim-decision", "REJECTED"); }
+
+    private void updateLostAndFound(String operation, String decision) {
+        LostAndFound selected = lostAndFoundTable.getSelectionModel().getSelectedItem();
+        if (selected == null) { TaskRunner.showError("Selection", "Select a lost and found report first."); return; }
+        TaskRunner.run(() -> ApiClient.patch("/lost-and-found/" + selected.get_id() + "/" + operation,
+                Map.of("decision", decision), LostAndFound.class),
+                report -> { TaskRunner.showInfo("Report updated", report.getItemName() + " is now " + report.getStatusSummary() + "."); refreshAll(); });
+    }
+
+    @FXML
+    private void markLostAndFoundReturned() {
+        LostAndFound selected = lostAndFoundTable.getSelectionModel().getSelectedItem();
+        if (selected == null) { TaskRunner.showError("Selection", "Select a report first."); return; }
+        TaskRunner.run(() -> ApiClient.patch("/lost-and-found/" + selected.get_id() + "/return", Map.of(), LostAndFound.class),
+                report -> { TaskRunner.showInfo("Marked returned", report.getItemName() + " was marked returned."); refreshAll(); });
+    }
+
+    @FXML
+    private void deleteLostAndFoundReport() {
+        LostAndFound selected = lostAndFoundTable.getSelectionModel().getSelectedItem();
+        deleteSelected("lost and found report", selected, item -> "/lost-and-found/" + item.get_id());
+    }
+
+    private void showLostAndFoundDetails(LostAndFound report) {
+        if (report == null) return;
+        Dialog<ButtonType> dialog = new Dialog<>();
+        dialog.setTitle("Lost & Found Report Details");
+        dialog.getDialogPane().getButtonTypes().add(ButtonType.CLOSE);
+        String claimedBy = report.getClaimedBy() == null ? "None" : report.getClaimedBy().getName() + " (" + report.getClaimedBy().getUserId() + ")";
+        Label details = new Label("Report ID: " + report.get_id()
+                + "\nItem: " + report.getItemName() + " (" + report.getReportType() + ")"
+                + "\nCategory: " + report.getCategory()
+                + "\nDescription: " + report.getDescription()
+                + "\nLocation: " + report.getLocation()
+                + "\nDate lost/found: " + report.getReportDate()
+                + "\nReported by: " + report.getReportedByName()
+                + "\nContact: " + report.getContactInfo()
+                + "\nReport status: " + report.getStatus()
+                + "\nClaim status: " + report.getClaimStatus()
+                + "\nClaimed by: " + claimedBy
+                + (report.getClaimDescription() == null || report.getClaimDescription().isBlank() ? "" : "\nClaim details: " + report.getClaimDescription()));
+        details.setWrapText(true);
+        VBox content = new VBox(10, details);
+        if (report.getImageUrl() != null && !report.getImageUrl().isBlank()) {
+            ImageView photo = new ImageView(new Image("http://localhost:5000" + report.getImageUrl(), true));
+            photo.setFitWidth(420); photo.setFitHeight(280); photo.setPreserveRatio(true);
+            content.getChildren().add(photo);
+        }
+        content.setPadding(new Insets(10));
+        dialog.getDialogPane().setContent(content);
+        dialog.showAndWait();
     }
 
     @FXML private void acknowledgeSelectedEmergency() { updateEmergencyStatus("ACKNOWLEDGED"); }

@@ -123,6 +123,63 @@
                 </VBox>
             </Tab>
 
+            <Tab text="Lost &amp; Found">
+                <TabPane tabClosingPolicy="UNAVAILABLE">
+                    <Tab text="Claim a Found Item">
+                        <VBox spacing="12" style="-fx-padding: 18;">
+                            <Label text="Submit an ownership claim" styleClass="section-title"/>
+                            <Label text="Enter the full report ID shared by the item owner or hostel staff, then describe details that verify your ownership. The warden reviews every claim." wrapText="true" styleClass="summary-label"/>
+                            <TextField fx:id="lfClaimReportIdField" promptText="Found item report ID"/>
+                            <TextArea fx:id="lfClaimDescriptionArea" promptText="Ownership details (maximum 500 characters)" wrapText="true" prefRowCount="5"/>
+                            <Button text="Submit Claim for Warden Review" styleClass="btn-primary" onAction="#submitLostAndFoundClaim"/>
+                        </VBox>
+                    </Tab>
+                    <Tab text="Report an Item">
+                        <ScrollPane fitToWidth="true">
+                            <VBox spacing="10" style="-fx-padding: 16;">
+                                <Label text="Report a lost or found item" styleClass="section-title"/>
+                                <HBox spacing="10">
+                                    <ComboBox fx:id="lfReportTypeCombo" promptText="Report type" prefWidth="180"/>
+                                    <ComboBox fx:id="lfCategoryCombo" promptText="Item category" prefWidth="190"/>
+                                    <TextField fx:id="lfItemNameField" promptText="Item name" HBox.hgrow="ALWAYS"/>
+                                </HBox>
+                                <TextArea fx:id="lfDescriptionArea" promptText="Description and identifying details" wrapText="true" prefRowCount="4"/>
+                                <HBox spacing="10">
+                                    <TextField fx:id="lfLocationField" promptText="Last seen / found location" HBox.hgrow="ALWAYS"/>
+                                    <DatePicker fx:id="lfReportDatePicker" promptText="Date lost / found" prefWidth="190"/>
+                                </HBox>
+                                <TextField fx:id="lfContactField" promptText="Contact information (required for LOST reports)"/>
+                                <HBox spacing="10" alignment="CENTER_LEFT">
+                                    <Button text="Choose Photograph (optional)" styleClass="btn-secondary" onAction="#chooseLostAndFoundPhoto"/>
+                                    <Label fx:id="lfPhotoLabel" text="No photograph selected" wrapText="true"/>
+                                </HBox>
+                                <Label text="Reports are reviewed by hostel staff before they appear in active listings." wrapText="true" styleClass="summary-label"/>
+                                <Button text="Submit Report" styleClass="btn-primary" onAction="#submitLostAndFoundReport"/>
+                            </VBox>
+                        </ScrollPane>
+                    </Tab>
+                    <Tab text="My Reports &amp; Claims">
+                        <VBox spacing="10" style="-fx-padding: 14;">
+                            <HBox alignment="CENTER_LEFT" spacing="10">
+                                <Label text="Your submitted reports and ownership claims" styleClass="section-title" HBox.hgrow="ALWAYS"/>
+                                <Button text="Refresh" styleClass="btn-secondary" onAction="#loadMyLostAndFound"/>
+                            </HBox>
+                            <TableView fx:id="myLostAndFoundTable" VBox.vgrow="ALWAYS">
+                                <columns>
+                                    <TableColumn fx:id="myLfIdCol" text="Report ID" prefWidth="230"/>
+                                    <TableColumn fx:id="myLfItemCol" text="Item" prefWidth="190"/>
+                                    <TableColumn fx:id="myLfTypeCol" text="Type" prefWidth="90"/>
+                                    <TableColumn fx:id="myLfLocationCol" text="Location" prefWidth="200"/>
+                                    <TableColumn fx:id="myLfStatusCol" text="Item / Claim Status" prefWidth="210"/>
+                                    <TableColumn fx:id="myLfDateCol" text="Date Reported" prefWidth="190"/>
+                                </columns>
+                            </TableView>
+                            <Button text="View Selected Details" styleClass="btn-secondary" onAction="#viewSelectedMyLostAndFound"/>
+                        </VBox>
+                    </Tab>
+                </TabPane>
+            </Tab>
+
             <Tab text="Maintenance Tickets">
                 <VBox spacing="15" style="-fx-padding: 18;">
                     <VBox styleClass="card" spacing="10">
