@@ -9,9 +9,11 @@ const roomRoutes = require('./routes/rooms');
 const outpassRoutes = require('./routes/outpasses');
 const attendanceRoutes = require('./routes/attendance');
 const ticketRoutes = require('./routes/tickets');
-const messRoutes = require('./routes/mess');
 const visitorRoutes = require('./routes/visitors');
 const assetRoutes = require('./routes/assets');
+const dashboardRoutes = require('./routes/dashboard');
+const notificationRoutes = require('./routes/notifications');
+const emergencyRoutes = require('./routes/emergencies');
 
 const app = express();
 app.use(cors());
@@ -27,9 +29,11 @@ app.use('/api/v1', roomRoutes); // /rooms, /allocations, /room-swap-requests
 app.use('/api/v1/outpasses', outpassRoutes);
 app.use('/api/v1/attendance', attendanceRoutes);
 app.use('/api/v1/tickets', ticketRoutes);
-app.use('/api/v1/mess', messRoutes);
 app.use('/api/v1/visitors', visitorRoutes);
 app.use('/api/v1/assets', assetRoutes);
+app.use('/api/v1/dashboard', dashboardRoutes);
+app.use('/api/v1/notifications', notificationRoutes);
+app.use('/api/v1/emergencies', emergencyRoutes);
 
 const PORT = process.env.PORT || 5000;
 

@@ -55,4 +55,16 @@ router.patch('/:id', authenticate, authorize('WARDEN', 'ADMIN'), async (req, res
   }
 });
 
+router.delete('/:id', authenticate, authorize('ADMIN'), async (req, res) => {
+  try {
+    const asset = await Asset.findByIdAndDelete(req.params.id);
+    if (!asset) {
+      return res.status(404).json({ error: 'Asset not found.' });
+    }
+    res.json({ message: 'Asset deleted.' });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
 module.exports = router;

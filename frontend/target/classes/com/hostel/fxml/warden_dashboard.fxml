@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
 <?import javafx.scene.control.*?>
+<?import javafx.scene.chart.*?>
 <?import javafx.scene.layout.*?>
 
 <BorderPane xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
@@ -11,13 +12,100 @@
                 <Label text="Warden &amp; Admin Portal - Hostel Management" styleClass="header-title"/>
                 <Label fx:id="welcomeLabel" text="Welcome" styleClass="header-subtitle"/>
             </VBox>
+            <Button fx:id="notificationBellButton" text="🔔" accessibleText="Notifications" styleClass="btn-secondary"/>
+            <Label fx:id="notificationUnreadBadge" text="0" visible="false" managed="false" style="-fx-background-color: #dc2626; -fx-text-fill: white; -fx-font-weight: bold; -fx-padding: 3 7; -fx-background-radius: 12;"/>
             <Button text="Refresh All" styleClass="btn-secondary" onAction="#refreshAll"/>
             <Button text="Logout" styleClass="btn-danger" onAction="#handleLogout"/>
         </HBox>
     </top>
 
     <center>
-        <TabPane tabClosingPolicy="UNAVAILABLE">
+        <TabPane fx:id="dashboardTabPane" tabClosingPolicy="UNAVAILABLE">
+            <Tab text="Analytics Dashboard">
+                <ScrollPane fitToWidth="true">
+                    <VBox spacing="14" style="-fx-padding: 18;">
+                        <HBox alignment="CENTER_LEFT" spacing="12">
+                            <VBox spacing="3" HBox.hgrow="ALWAYS">
+                                <Label text="Hostel Analytics" styleClass="section-title"/>
+                                <Label fx:id="dashboardUpdatedAt" text="Loading live statistics..." styleClass="summary-label"/>
+                            </VBox>
+                            <Button text="Refresh Dashboard" styleClass="btn-primary" onAction="#refreshDashboard"/>
+                        </HBox>
+                        <GridPane hgap="12" vgap="12">
+                            <VBox styleClass="analytics-card" GridPane.columnIndex="0" GridPane.rowIndex="0"><Label text="Total Students" styleClass="summary-label"/><Label fx:id="statStudents" text="—" styleClass="analytics-value"/></VBox>
+                            <VBox styleClass="analytics-card" GridPane.columnIndex="1" GridPane.rowIndex="0"><Label text="Hostel Rooms" styleClass="summary-label"/><Label fx:id="statRooms" text="—" styleClass="analytics-value"/></VBox>
+                            <VBox styleClass="analytics-card" GridPane.columnIndex="2" GridPane.rowIndex="0"><Label text="Occupied Beds" styleClass="summary-label"/><Label fx:id="statOccupiedBeds" text="—" styleClass="analytics-value"/></VBox>
+                            <VBox styleClass="analytics-card" GridPane.columnIndex="3" GridPane.rowIndex="0"><Label text="Available Beds" styleClass="summary-label"/><Label fx:id="statAvailableBeds" text="—" styleClass="analytics-value"/></VBox>
+                            <VBox styleClass="analytics-card" GridPane.columnIndex="0" GridPane.rowIndex="1"><Label text="Pending Outpasses" styleClass="summary-label"/><Label fx:id="statPendingOutpasses" text="—" styleClass="analytics-value"/></VBox>
+                            <VBox styleClass="analytics-card" GridPane.columnIndex="1" GridPane.rowIndex="1"><Label text="Approved Outpasses" styleClass="summary-label"/><Label fx:id="statApprovedOutpasses" text="—" styleClass="analytics-value"/></VBox>
+                            <VBox styleClass="analytics-card" GridPane.columnIndex="2" GridPane.rowIndex="1"><Label text="Open Complaints" styleClass="summary-label"/><Label fx:id="statOpenComplaints" text="—" styleClass="analytics-value"/></VBox>
+                            <VBox styleClass="analytics-card" GridPane.columnIndex="3" GridPane.rowIndex="1"><Label text="Resolved Complaints" styleClass="summary-label"/><Label fx:id="statResolvedComplaints" text="—" styleClass="analytics-value"/></VBox>
+                            <VBox styleClass="analytics-card" GridPane.columnIndex="0" GridPane.rowIndex="2"><Label text="Today's Check-ins" styleClass="summary-label"/><Label fx:id="statCheckIns" text="—" styleClass="analytics-value"/></VBox>
+                            <VBox styleClass="analytics-card" GridPane.columnIndex="1" GridPane.rowIndex="2"><Label text="Today's Check-outs" styleClass="summary-label"/><Label fx:id="statCheckOuts" text="—" styleClass="analytics-value"/></VBox>
+                            <VBox styleClass="analytics-card" GridPane.columnIndex="2" GridPane.rowIndex="2"><Label text="Active Emergencies" styleClass="summary-label"/><Label fx:id="statEmergencies" text="—" styleClass="analytics-small-value"/></VBox>
+                            <VBox styleClass="analytics-card" GridPane.columnIndex="3" GridPane.rowIndex="2"><Label text="Lost &amp; Found" styleClass="summary-label"/><Label fx:id="statLostFound" text="—" styleClass="analytics-small-value"/></VBox>
+                        </GridPane>
+                        <HBox spacing="14" alignment="TOP_CENTER">
+                            <VBox styleClass="card" spacing="8" HBox.hgrow="ALWAYS"><Label text="Bed Occupancy" styleClass="section-title"/><PieChart fx:id="bedOccupancyChart" prefHeight="300" prefWidth="360"/></VBox>
+                            <VBox styleClass="card" spacing="8" HBox.hgrow="ALWAYS"><Label text="Monthly Complaints" styleClass="section-title"/><BarChart fx:id="monthlyComplaintsChart" prefHeight="300" prefWidth="500" animated="false"><xAxis><CategoryAxis fx:id="complaintsMonthAxis" label="Month"/></xAxis><yAxis><NumberAxis fx:id="complaintsCountAxis" label="Requests"/></yAxis></BarChart></VBox>
+                        </HBox>
+                        <HBox spacing="14" alignment="TOP_CENTER">
+                            <VBox styleClass="card" spacing="8" HBox.hgrow="ALWAYS"><Label text="Monthly Outpass Requests" styleClass="section-title"/><BarChart fx:id="monthlyOutpassesChart" prefHeight="300" prefWidth="500" animated="false"><xAxis><CategoryAxis fx:id="outpassesMonthAxis" label="Month"/></xAxis><yAxis><NumberAxis fx:id="outpassesCountAxis" label="Requests"/></yAxis></BarChart></VBox>
+                            <VBox styleClass="card" spacing="8" HBox.hgrow="ALWAYS"><Label text="Complaint Status Distribution" styleClass="section-title"/><BarChart fx:id="complaintStatusChart" prefHeight="300" prefWidth="500" animated="false"><xAxis><CategoryAxis fx:id="complaintStatusAxis" label="Status"/></xAxis><yAxis><NumberAxis fx:id="complaintStatusCountAxis" label="Complaints"/></yAxis></BarChart></VBox>
+                        </HBox>
+                    </VBox>
+                </ScrollPane>
+            </Tab>
+            <Tab fx:id="adminAnnouncementsTab" text="Announcements">
+                <VBox spacing="14" style="-fx-padding: 18;">
+                    <VBox styleClass="card" spacing="10">
+                        <Label text="Send announcement to all students" styleClass="section-title"/>
+                        <TextField fx:id="announcementTitleField" promptText="Announcement title"/>
+                        <TextArea fx:id="announcementMessageArea" promptText="Write the message that will appear in every student's notification history" wrapText="true" prefRowCount="4"/>
+                        <Button text="Send to All Students" styleClass="btn-primary" onAction="#publishAnnouncement"/>
+                    </VBox>
+                    <HBox alignment="CENTER_LEFT" spacing="10">
+                        <Label text="Published announcements" styleClass="section-title" HBox.hgrow="ALWAYS"/>
+                        <Button text="Refresh" styleClass="btn-secondary" onAction="#loadAnnouncements"/>
+                        <Button text="Edit Selected" styleClass="btn-secondary" onAction="#editSelectedAnnouncement"/>
+                        <Button text="Delete Selected" styleClass="btn-danger" onAction="#deleteSelectedAnnouncement"/>
+                    </HBox>
+                    <TableView fx:id="announcementTable" VBox.vgrow="ALWAYS">
+                        <columns>
+                            <TableColumn fx:id="announcementTitleCol" text="Title" prefWidth="180"/>
+                            <TableColumn fx:id="announcementMessageCol" text="Message" prefWidth="430"/>
+                            <TableColumn fx:id="announcementRecipientsCol" text="Recipients" prefWidth="100"/>
+                            <TableColumn fx:id="announcementUnreadCol" text="Unread" prefWidth="90"/>
+                            <TableColumn fx:id="announcementCreatedCol" text="Published" prefWidth="200"/>
+                        </columns>
+                    </TableView>
+                </VBox>
+            </Tab>
+            <Tab text="Emergency Management">
+                <VBox spacing="12" style="-fx-padding: 18;">
+                    <VBox styleClass="card" spacing="6">
+                        <Label text="Hostel Emergency Requests" styleClass="section-title"/>
+                        <Label text="Active and acknowledged requests are highlighted. This is an in-app alert system and does not contact external emergency services." wrapText="true"/>
+                    </VBox>
+                    <TableView fx:id="emergencyTable" VBox.vgrow="ALWAYS">
+                        <columns>
+                            <TableColumn fx:id="emergencyStudentCol" text="Student" prefWidth="170"/>
+                            <TableColumn fx:id="emergencyUsnCol" text="USN" prefWidth="110"/>
+                            <TableColumn fx:id="emergencyRoomCol" text="Room" prefWidth="100"/>
+                            <TableColumn fx:id="emergencyTypeCol" text="Type" prefWidth="130"/>
+                            <TableColumn fx:id="emergencyDescriptionCol" text="Description" prefWidth="260"/>
+                            <TableColumn fx:id="emergencyLocationCol" text="Location" prefWidth="150"/>
+                            <TableColumn fx:id="emergencyTimeCol" text="Submitted" prefWidth="220"/>
+                            <TableColumn fx:id="emergencyStatusCol" text="Status" prefWidth="130"/>
+                        </columns>
+                    </TableView>
+                    <HBox spacing="10">
+                        <Button text="Refresh Requests" styleClass="btn-secondary" onAction="#refreshAll"/>
+                        <Button text="Acknowledge Selected" styleClass="btn-primary" onAction="#acknowledgeSelectedEmergency"/>
+                        <Button text="Mark Selected Resolved" styleClass="btn-success" onAction="#resolveSelectedEmergency"/>
+                    </HBox>
+                </VBox>
+            </Tab>
             <!-- Tab 1: Rooms & Allocations -->
             <Tab text="Rooms &amp; Allocations">
                 <VBox spacing="14" style="-fx-padding: 18;">
@@ -29,6 +117,7 @@
                             <TextField fx:id="allocRoomField" promptText="Room (e.g. 102)" prefWidth="130"/>
                             <TextField fx:id="allocBedField" promptText="Bed (e.g. B1)" prefWidth="120"/>
                             <Button text="Allocate Bed" styleClass="btn-primary" onAction="#handleAllocateBed"/>
+                            <Button fx:id="adminRemoveAllocationButton" text="Remove Allocation" styleClass="btn-danger" onAction="#handleRemoveAllocation"/>
                         </HBox>
                     </VBox>
 
@@ -55,12 +144,14 @@
                     <HBox spacing="10">
                         <Button text="Approve Selected Swap" styleClass="btn-success" onAction="#handleApproveSwap"/>
                         <Button text="Reject Selected Swap" styleClass="btn-danger" onAction="#handleRejectSwap"/>
+                        <Button fx:id="adminEditSwapButton" text="Edit Selected" styleClass="btn-secondary" onAction="#handleEditSwap"/>
+                        <Button fx:id="adminDeleteSwapButton" text="Delete Selected" styleClass="btn-danger" onAction="#handleDeleteSwap"/>
                     </HBox>
                 </VBox>
             </Tab>
 
             <!-- Tab 2: Outpasses -->
-            <Tab text="Pending Outpasses">
+            <Tab text="Outpass Requests">
                 <VBox spacing="14" style="-fx-padding: 18;">
                     <TableView fx:id="outpassTable" VBox.vgrow="ALWAYS">
                         <columns>
@@ -76,6 +167,8 @@
                     <HBox spacing="10">
                         <Button text="Approve Selected" styleClass="btn-success" onAction="#handleApproveOutpass"/>
                         <Button text="Reject Selected" styleClass="btn-danger" onAction="#handleRejectOutpass"/>
+                        <Button fx:id="adminEditOutpassButton" text="Edit Selected" styleClass="btn-secondary" onAction="#handleEditOutpass"/>
+                        <Button fx:id="adminDeleteOutpassButton" text="Delete Selected" styleClass="btn-danger" onAction="#handleDeleteOutpass"/>
                     </HBox>
 
                     <Label fx:id="lateAlertBanner" text="Late Return Alerts (0 overdue)" style="-fx-font-weight: bold; -fx-text-fill: #dc2626;"/>
@@ -92,45 +185,84 @@
 
             <!-- Tab 3: Gate Attendance -->
             <Tab text="Gate Attendance">
-                <VBox spacing="14" style="-fx-padding: 18;">
-                    <VBox styleClass="card" spacing="10">
-                        <Label text="Record Gate Entry / Exit" styleClass="section-title"/>
-                        <HBox spacing="10">
-                            <TextField fx:id="attStudentIdField" promptText="Student ID (e.g. STU001)" prefWidth="180"/>
-                            <ComboBox fx:id="attActionCombo" promptText="Action" prefWidth="130"/>
-                            <TextField fx:id="attGateField" promptText="Gate (e.g. Main Gate)" prefWidth="150"/>
-                            <CheckBox fx:id="attLateCheck" text="Late Return"/>
-                            <Button text="Record Scan" styleClass="btn-primary" onAction="#handleRecordAttendance"/>
-                        </HBox>
-                    </VBox>
-
-                    <TableView fx:id="attendanceTable" prefHeight="200">
-                        <columns>
-                            <TableColumn fx:id="attStudentCol" text="Student" prefWidth="200"/>
-                            <TableColumn fx:id="attActionCol" text="Action" prefWidth="100"/>
-                            <TableColumn fx:id="attGateCol" text="Gate" prefWidth="140"/>
-                            <TableColumn fx:id="attTimeCol" text="Timestamp" prefWidth="240"/>
-                            <TableColumn fx:id="attLateCol" text="Return Status" prefWidth="130"/>
-                        </columns>
-                    </TableView>
-
-                    <VBox styleClass="card" spacing="10">
-                        <Label text="Nightly Daily Roll Call" styleClass="section-title"/>
-                        <HBox spacing="10">
-                            <TextField fx:id="rcStudentIdField" promptText="Student ID (e.g. STU001)" prefWidth="180"/>
-                            <ComboBox fx:id="rcStatusCombo" promptText="Status" prefWidth="150"/>
-                            <Button text="Mark Roll Call" styleClass="btn-primary" onAction="#handleMarkRollCall"/>
-                        </HBox>
-                    </VBox>
-
-                    <TableView fx:id="rollCallTable" VBox.vgrow="ALWAYS">
-                        <columns>
-                            <TableColumn fx:id="rcStudentCol" text="Student" prefWidth="220"/>
-                            <TableColumn fx:id="rcDateCol" text="Date" prefWidth="150"/>
-                            <TableColumn fx:id="rcStatusCol" text="Status" prefWidth="150"/>
-                        </columns>
-                    </TableView>
-                </VBox>
+                <TabPane tabClosingPolicy="UNAVAILABLE">
+                    <Tab text="Gate Entry / Exit Logs">
+                        <BorderPane style="-fx-padding: 10;">
+                            <top><VBox spacing="7">
+                            <VBox styleClass="card" spacing="10">
+                                <Label text="Verify Student Outpass QR" styleClass="section-title"/>
+                                <Label text="Scan the student's QR with a keyboard scanner. Valid scans record exit and return events." wrapText="true"/>
+                                <HBox spacing="10">
+                                    <TextField fx:id="qrScanField" promptText="Scan QR code (keyboard scanner supported)" HBox.hgrow="ALWAYS" onAction="#handleVerifyOutpassQr"/>
+                                    <Button text="Verify QR" styleClass="btn-primary" onAction="#handleVerifyOutpassQr"/>
+                                </HBox>
+                                <Label fx:id="qrVerificationMessage" text="Ready to scan." wrapText="true"/>
+                            </VBox>
+                            <VBox styleClass="card" spacing="10">
+                                <Label text="Manual Gate Entry / Exit" styleClass="section-title"/>
+                                <HBox spacing="10">
+                                    <TextField fx:id="attStudentIdField" promptText="Student ID (e.g. STU001)" prefWidth="180"/>
+                                    <ComboBox fx:id="attActionCombo" promptText="Action" prefWidth="130"/>
+                                    <TextField fx:id="attGateField" promptText="Gate (e.g. Main Gate)" prefWidth="170"/>
+                                    <CheckBox fx:id="attLateCheck" text="Late Return"/>
+                                    <Button text="Record Scan" styleClass="btn-primary" onAction="#handleRecordAttendance"/>
+                                </HBox>
+                            </VBox>
+                            <HBox alignment="CENTER_LEFT" spacing="10">
+                                <Label text="Latest gate records" styleClass="section-title" HBox.hgrow="ALWAYS"/>
+                                <Button text="Refresh Logs" styleClass="btn-secondary" onAction="#refreshAll"/>
+                            </HBox>
+                            </VBox></top>
+                            <center>
+                            <TableView fx:id="attendanceTable">
+                                <columns>
+                                    <TableColumn fx:id="attStudentCol" text="Student (USN)" prefWidth="230" minWidth="170"/>
+                                    <TableColumn fx:id="attActionCol" text="Gate Action" prefWidth="115" minWidth="95"/>
+                                    <TableColumn fx:id="attGateCol" text="Gate" prefWidth="170" minWidth="130"/>
+                                    <TableColumn fx:id="attTimeCol" text="Date &amp; Time" prefWidth="250" minWidth="210"/>
+                                    <TableColumn fx:id="attLateCol" text="Return Status" prefWidth="135" minWidth="115"/>
+                                </columns>
+                            </TableView>
+                            </center>
+                            <bottom>
+                            <HBox spacing="10">
+                                <Button fx:id="adminEditAttendanceButton" text="Edit Selected Log" styleClass="btn-secondary" onAction="#handleEditAttendance"/>
+                                <Button fx:id="adminDeleteAttendanceButton" text="Delete Selected Log" styleClass="btn-danger" onAction="#handleDeleteAttendance"/>
+                            </HBox>
+                            </bottom>
+                        </BorderPane>
+                    </Tab>
+                    <Tab text="Nightly Roll Call">
+                        <BorderPane style="-fx-padding: 10;">
+                            <top>
+                            <VBox styleClass="card" spacing="10">
+                                <Label text="Nightly Daily Roll Call" styleClass="section-title"/>
+                                <HBox spacing="10">
+                                    <TextField fx:id="rcStudentIdField" promptText="Student ID (e.g. STU001)" prefWidth="200"/>
+                                    <ComboBox fx:id="rcStatusCombo" promptText="Status" prefWidth="160"/>
+                                    <Button text="Mark Roll Call" styleClass="btn-primary" onAction="#handleMarkRollCall"/>
+                                    <Button text="Refresh" styleClass="btn-secondary" onAction="#refreshAll"/>
+                                </HBox>
+                            </VBox>
+                            </top>
+                            <center>
+                            <TableView fx:id="rollCallTable">
+                                <columns>
+                                    <TableColumn fx:id="rcStudentCol" text="Student" prefWidth="250"/>
+                                    <TableColumn fx:id="rcDateCol" text="Date" prefWidth="200"/>
+                                    <TableColumn fx:id="rcStatusCol" text="Status" prefWidth="180"/>
+                                </columns>
+                            </TableView>
+                            </center>
+                            <bottom>
+                            <HBox spacing="10">
+                                <Button fx:id="adminEditRollCallButton" text="Edit Selected Roll Call" styleClass="btn-secondary" onAction="#handleEditRollCall"/>
+                                <Button fx:id="adminDeleteRollCallButton" text="Delete Selected Roll Call" styleClass="btn-danger" onAction="#handleDeleteRollCall"/>
+                            </HBox>
+                            </bottom>
+                        </BorderPane>
+                    </Tab>
+                </TabPane>
             </Tab>
 
             <!-- Tab 4: Maintenance Tickets -->
@@ -156,6 +288,8 @@
                         <ComboBox fx:id="tkUpdateStatusCombo" promptText="New Status" prefWidth="150"/>
                         <TextField fx:id="tkAssignField" promptText="Assign To (e.g. Electrician)" prefWidth="200"/>
                         <Button text="Update Selected Ticket" styleClass="btn-primary" onAction="#handleUpdateTicket"/>
+                        <Button fx:id="adminEditTicketButton" text="Edit Selected" styleClass="btn-secondary" onAction="#handleUpdateTicket"/>
+                        <Button fx:id="adminDeleteTicketButton" text="Delete Selected" styleClass="btn-danger" onAction="#handleDeleteTicket"/>
                     </HBox>
                 </VBox>
             </Tab>
@@ -183,7 +317,11 @@
                             <TableColumn fx:id="visExitCol" text="Exit Time" prefWidth="180"/>
                         </columns>
                     </TableView>
-                    <Button text="Mark Selected Visitor Checked Out" styleClass="btn-secondary" onAction="#handleCheckoutVisitor"/>
+                    <HBox spacing="10">
+                        <Button text="Mark Selected Visitor Checked Out" styleClass="btn-secondary" onAction="#handleCheckoutVisitor"/>
+                        <Button fx:id="adminEditVisitorButton" text="Edit Selected" styleClass="btn-secondary" onAction="#handleEditVisitor"/>
+                        <Button fx:id="adminDeleteVisitorButton" text="Delete Selected" styleClass="btn-danger" onAction="#handleDeleteVisitor"/>
+                    </HBox>
                 </VBox>
             </Tab>
 
@@ -213,6 +351,8 @@
                     <HBox spacing="10">
                         <ComboBox fx:id="astCondCombo" promptText="New Condition" prefWidth="160"/>
                         <Button text="Update Selected Asset Condition" styleClass="btn-secondary" onAction="#handleUpdateAsset"/>
+                        <Button fx:id="adminEditAssetButton" text="Edit Selected" styleClass="btn-secondary" onAction="#handleUpdateAsset"/>
+                        <Button fx:id="adminDeleteAssetButton" text="Delete Selected" styleClass="btn-danger" onAction="#handleDeleteAsset"/>
                     </HBox>
                 </VBox>
             </Tab>

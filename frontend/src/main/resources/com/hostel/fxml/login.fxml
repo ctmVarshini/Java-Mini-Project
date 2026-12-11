@@ -35,7 +35,7 @@
 
         <Separator/>
         <Label text="Demo Accounts (password: password123):" style="-fx-font-size: 11px; -fx-font-weight: bold; -fx-text-fill: #475569;"/>
-        <Label text="Student: varshini@hostel.edu | Warden: warden@hostel.edu | Admin: admin@hostel.edu"
+        <Label text="Student: varshini@hostel.edu | Warden: warden@hostel.edu | Female Admin: admin@hostel.edu"
                wrapText="true" style="-fx-font-size: 11px; -fx-text-fill: #64748b;"/>
     </VBox>
 </VBox>

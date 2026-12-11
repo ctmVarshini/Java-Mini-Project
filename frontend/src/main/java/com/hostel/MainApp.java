@@ -15,7 +15,7 @@ public class MainApp extends Application {
     @Override
     public void start(Stage stage) throws IOException {
         primaryStage = stage;
-        primaryStage.setTitle("Hostel Management System");
+        primaryStage.setTitle("Hostel Management System - Desktop Application");
         setScene("/com/hostel/fxml/login.fxml", 480, 520);
         primaryStage.show();
     }

@@ -19,9 +19,16 @@ const outpassSchema = new mongoose.Schema(
     },
     reviewedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
     reviewedAt: { type: Date, default: null },
-    remarks: { type: String, default: '' }
+    remarks: { type: String, default: '' },
+    qrToken: { type: String, select: false, default: null },
+    qrExpiresAt: { type: Date, default: null },
+    qrVerifiedAt: { type: Date, default: null },
+    qrUsed: { type: Boolean, default: false },
+    verifiedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null }
   },
   { timestamps: true, collection: 'outpasses' }
 );
+
+outpassSchema.index({ qrToken: 1 }, { unique: true, partialFilterExpression: { qrToken: { $type: 'string' } } });
 
 module.exports = mongoose.model('Outpass', outpassSchema);

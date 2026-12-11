@@ -79,6 +79,10 @@ router.post('/login', async (req, res) => {
       return res.status(401).json({ error: 'Invalid credentials.' });
     }
 
+    if (user.role === 'ADMIN' && user.gender !== 'FEMALE') {
+      return res.status(403).json({ error: 'Admin access is restricted to female administrators.' });
+    }
+
     const token = jwt.sign(
       { id: user._id, role: user.role, userId: user.userId },
       process.env.JWT_SECRET || 'hostel_management_super_secret_key_2026',

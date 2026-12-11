@@ -3,6 +3,7 @@ const Room = require('../models/Room');
 const User = require('../models/User');
 const RoomSwapRequest = require('../models/RoomSwapRequest');
 const { authenticate, authorize } = require('../middleware/auth');
+const { notifyRoles, notifyUser } = require('../utils/notificationService');
 
 const router = express.Router();
 
@@ -105,6 +106,8 @@ router.post('/room-swap-requests', authenticate, authorize('STUDENT'), async (re
       reason
     });
 
+    await notifyRoles(['WARDEN', 'ADMIN'], 'New room swap request', `${req.user.name} (${req.user.userId}) requested a room change.`, 'ROOM_SWAP_REQUEST');
+    await swapRequest.populate('student', 'name userId email');
     res.status(201).json(swapRequest);
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -183,8 +186,74 @@ router.patch('/room-swap-requests/:id/decision', authenticate, authorize('WARDEN
     swapReq.reviewedAt = new Date();
     swapReq.remarks = remarks || '';
     await swapReq.save();
+    await notifyUser(swapReq.student, `Room swap ${decision.toLowerCase()}`, `Your room swap request was ${decision.toLowerCase()}.${swapReq.remarks ? ` Warden remarks: ${swapReq.remarks}` : ''}`, `ROOM_SWAP_${decision}`);
 
     res.json(swapReq);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// PATCH /api/v1/room-swap-requests/:id - Admin edits request details
+router.patch('/room-swap-requests/:id', authenticate, authorize('ADMIN'), async (req, res) => {
+  try {
+    const allowed = ['targetBlock', 'targetRoomNumber', 'targetBedNumber', 'reason'];
+    const update = {};
+    for (const field of allowed) {
+      if (req.body[field] !== undefined) update[field] = req.body[field];
+    }
+    const request = await RoomSwapRequest.findByIdAndUpdate(req.params.id, update, {
+      new: true,
+      runValidators: true
+    }).populate('student', 'name userId email');
+    if (!request) {
+      return res.status(404).json({ error: 'Room swap request not found.' });
+    }
+    res.json(request);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// DELETE /api/v1/room-swap-requests/:id - Admin deletes completed request
+router.delete('/room-swap-requests/:id', authenticate, authorize('ADMIN'), async (req, res) => {
+  try {
+    const request = await RoomSwapRequest.findByIdAndDelete(req.params.id);
+    if (!request) {
+      return res.status(404).json({ error: 'Room swap request not found.' });
+    }
+    res.json({ message: 'Room swap request deleted.' });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// DELETE /api/v1/allocations/:studentId - Admin removes a student's bed allocation
+router.delete('/allocations/:studentId', authenticate, authorize('ADMIN'), async (req, res) => {
+  try {
+    const student = await User.findOne({
+      $or: [{ _id: req.params.studentId.match(/^[0-9a-fA-F]{24}$/) ? req.params.studentId : null }, { userId: req.params.studentId }],
+      role: 'STUDENT'
+    });
+    if (!student) {
+      return res.status(404).json({ error: 'Student not found.' });
+    }
+    if (student.block && student.roomNumber && student.bedNumber) {
+      const room = await Room.findOne({ block: student.block, roomNumber: student.roomNumber });
+      if (room) {
+        const bed = room.beds.find((item) => item.bedNumber === student.bedNumber);
+        if (bed) {
+          bed.isOccupied = false;
+          bed.occupiedBy = null;
+          await room.save();
+        }
+      }
+    }
+    student.block = null;
+    student.roomNumber = null;
+    student.bedNumber = null;
+    await student.save();
+    res.json({ message: `Removed allocation for ${student.name} (${student.userId}).` });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }

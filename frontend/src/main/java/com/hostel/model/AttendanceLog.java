@@ -1,5 +1,9 @@
 package com.hostel.model;
 
+import java.time.Instant;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
+
 public class AttendanceLog {
     private String _id;
     private User student;
@@ -19,6 +23,15 @@ public class AttendanceLog {
     public void setGate(String gate) { this.gate = gate; }
     public String getTimestamp() { return timestamp; }
     public void setTimestamp(String timestamp) { this.timestamp = timestamp; }
+    public String getDisplayTimestamp() {
+        if (timestamp == null || timestamp.isBlank()) return "";
+        try {
+            return DateTimeFormatter.ofPattern("dd MMM yyyy, hh:mm:ss a")
+                    .withZone(ZoneId.systemDefault()).format(Instant.parse(timestamp));
+        } catch (RuntimeException ignored) {
+            return timestamp;
+        }
+    }
     public boolean isLateReturn() { return isLateReturn; }
     public void setIsLateReturn(boolean isLateReturn) { this.isLateReturn = isLateReturn; }
     public String getRemarks() { return remarks; }

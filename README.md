@@ -36,9 +36,16 @@ The API server starts at `http://localhost:5000/api/v1`.
 |---|---|---|
 | `STUDENT` | `varshini@hostel.edu` | `STU001` |
 | `STUDENT` | `ananya@hostel.edu` | `STU002` |
-| `STUDENT` | `rohan@hostel.edu` | `STU003` |
+| `STUDENT` | `priya@hostel.edu` | `STU003` |
 | `WARDEN` | `warden@hostel.edu` | `WRD001` |
-| `ADMIN` | `admin@hostel.edu` | `ADM001` |
+| `FEMALE ADMIN` | `admin@hostel.edu` | `ADM001` |
+
+The seeded demo contains 19 female students across four blocks:
+
+- A: 18 twin-sharing rooms
+- B: 8 single rooms and 16 triple-sharing rooms
+- C: 16 twin-sharing rooms
+- D: 12 single rooms and 12 twin-sharing rooms
 
 ---
 

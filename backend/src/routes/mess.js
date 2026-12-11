@@ -24,7 +24,6 @@ router.post('/opt-outs', authenticate, authorize('STUDENT'), async (req, res) =>
     if (!date || !mealType) {
       return res.status(400).json({ error: 'date (YYYY-MM-DD) and mealType are required.' });
     }
-
     const rebateMap = { BREAKFAST: 50, LUNCH: 80, DINNER: 80, ALL: 200 };
     const optOut = await MessOptOut.create({
       student: req.user._id,

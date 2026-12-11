@@ -50,6 +50,11 @@ public class ApiClient {
         return send(request, responseType);
     }
 
+    public static <T> T delete(String path, Class<T> responseType) throws IOException, InterruptedException {
+        HttpRequest request = buildRequest(path).DELETE().build();
+        return send(request, responseType);
+    }
+
     private static HttpRequest.Builder buildRequest(String path) {
         HttpRequest.Builder builder = HttpRequest.newBuilder()
                 .uri(URI.create(BASE_URL + path))

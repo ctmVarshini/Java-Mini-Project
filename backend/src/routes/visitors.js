@@ -51,4 +51,36 @@ router.patch('/:id/checkout', authenticate, authorize('WARDEN', 'ADMIN'), async 
   }
 });
 
+router.patch('/:id', authenticate, authorize('ADMIN'), async (req, res) => {
+  try {
+    const allowed = ['visitorName', 'phone', 'visitingStudentId', 'purpose', 'entryTime', 'exitTime'];
+    const update = {};
+    for (const field of allowed) {
+      if (req.body[field] !== undefined) update[field] = req.body[field];
+    }
+    const visitor = await Visitor.findByIdAndUpdate(req.params.id, update, {
+      new: true,
+      runValidators: true
+    });
+    if (!visitor) {
+      return res.status(404).json({ error: 'Visitor record not found.' });
+    }
+    res.json(visitor);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+router.delete('/:id', authenticate, authorize('ADMIN'), async (req, res) => {
+  try {
+    const visitor = await Visitor.findByIdAndDelete(req.params.id);
+    if (!visitor) {
+      return res.status(404).json({ error: 'Visitor record not found.' });
+    }
+    res.json({ message: 'Visitor record deleted.' });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
 module.exports = router;

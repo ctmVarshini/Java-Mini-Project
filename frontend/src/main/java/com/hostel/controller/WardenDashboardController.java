@@ -6,17 +6,56 @@ import com.hostel.model.*;
 import com.hostel.util.ApiClient;
 import com.hostel.util.SessionManager;
 import com.hostel.util.TaskRunner;
+import com.hostel.util.NotificationCenter;
 import javafx.collections.FXCollections;
+import javafx.animation.KeyFrame;
+import javafx.animation.Timeline;
 import javafx.fxml.FXML;
 import javafx.scene.control.*;
 import javafx.scene.control.cell.PropertyValueFactory;
+import javafx.scene.chart.*;
+import javafx.scene.layout.GridPane;
+import javafx.scene.layout.VBox;
+import javafx.geometry.Insets;
+import javafx.util.Duration;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 public class WardenDashboardController {
 
     @FXML private Label welcomeLabel;
+    @FXML private TabPane dashboardTabPane;
+    @FXML private Tab adminAnnouncementsTab;
+    @FXML private TextField announcementTitleField;
+    @FXML private TextArea announcementMessageArea;
+    @FXML private TableView<Notification> announcementTable;
+    @FXML private TableColumn<Notification, String> announcementTitleCol, announcementMessageCol, announcementCreatedCol;
+    @FXML private TableColumn<Notification, Integer> announcementRecipientsCol, announcementUnreadCol;
+    @FXML private TableView<Emergency> emergencyTable;
+    @FXML private TableColumn<Emergency, String> emergencyStudentCol, emergencyUsnCol, emergencyRoomCol;
+    @FXML private TableColumn<Emergency, String> emergencyTypeCol, emergencyDescriptionCol, emergencyLocationCol;
+    @FXML private TableColumn<Emergency, String> emergencyTimeCol, emergencyStatusCol;
+    @FXML private Button notificationBellButton;
+    @FXML private Label notificationUnreadBadge;
+    private NotificationCenter notificationCenter;
+    @FXML private Label statStudents, statRooms, statOccupiedBeds, statAvailableBeds;
+    @FXML private Label statPendingOutpasses, statApprovedOutpasses, statOpenComplaints, statResolvedComplaints;
+    @FXML private Label statCheckIns, statCheckOuts, statEmergencies, statLostFound, dashboardUpdatedAt;
+    @FXML private PieChart bedOccupancyChart;
+    @FXML private BarChart<String, Number> monthlyComplaintsChart, monthlyOutpassesChart, complaintStatusChart;
+    @FXML private CategoryAxis complaintsMonthAxis, outpassesMonthAxis, complaintStatusAxis;
+    @FXML private NumberAxis complaintsCountAxis, outpassesCountAxis, complaintStatusCountAxis;
+    private Timeline dashboardRefreshTimer;
+    @FXML private Button adminRemoveAllocationButton, adminEditSwapButton, adminDeleteSwapButton;
+    @FXML private Button adminEditOutpassButton, adminDeleteOutpassButton;
+    @FXML private Button adminEditAttendanceButton, adminDeleteAttendanceButton;
+    @FXML private Button adminEditRollCallButton, adminDeleteRollCallButton;
+    @FXML private Button adminEditTicketButton, adminDeleteTicketButton;
+    @FXML private Button adminEditVisitorButton, adminDeleteVisitorButton;
+    @FXML private Button adminEditAssetButton, adminDeleteAssetButton;
+    private boolean isAdmin;
 
     @FXML private TextField allocStudentIdField, allocBlockField, allocRoomField, allocBedField;
     @FXML private TableView<Room> roomTable;
@@ -30,6 +69,8 @@ public class WardenDashboardController {
     @FXML private TableColumn<Outpass, String> opStudentCol, opTypeCol, opDestCol, opFromCol, opToCol, opReasonCol, opStatusCol;
 
     @FXML private TextField attStudentIdField, attGateField;
+    @FXML private TextField qrScanField;
+    @FXML private Label qrVerificationMessage;
     @FXML private ComboBox<String> attActionCombo;
     @FXML private CheckBox attLateCheck;
     @FXML private TableView<AttendanceLog> attendanceTable;
@@ -63,6 +104,11 @@ public class WardenDashboardController {
     public void initialize() {
         User u = SessionManager.getCurrentUser();
         welcomeLabel.setText(u.getName() + " (" + u.getUserId() + ") - " + u.getRole());
+        notificationCenter = new NotificationCenter(notificationBellButton, notificationUnreadBadge);
+        isAdmin = "ADMIN".equals(u.getRole());
+        if (!isAdmin) dashboardTabPane.getTabs().remove(adminAnnouncementsTab);
+        else loadAnnouncements();
+        configureAdminControls();
 
         attActionCombo.setItems(FXCollections.observableArrayList("EXIT", "ENTRY"));
         tkFilterStatusCombo.setItems(FXCollections.observableArrayList("ALL", "OPEN", "IN_PROGRESS", "RESOLVED", "CLOSED"));
@@ -74,6 +120,28 @@ public class WardenDashboardController {
 
         setupTables();
         refreshAll();
+        dashboardRefreshTimer = new Timeline(new KeyFrame(Duration.seconds(30), event -> {
+            refreshDashboard();
+            refreshEmergencies();
+        }));
+        dashboardRefreshTimer.setCycleCount(Timeline.INDEFINITE);
+        dashboardRefreshTimer.play();
+    }
+
+    private void configureAdminControls() {
+        List<Button> controls = List.of(
+                adminRemoveAllocationButton, adminEditSwapButton, adminDeleteSwapButton,
+                adminEditOutpassButton, adminDeleteOutpassButton,
+                adminEditAttendanceButton, adminDeleteAttendanceButton,
+                adminEditRollCallButton, adminDeleteRollCallButton,
+                adminEditTicketButton, adminDeleteTicketButton,
+                adminEditVisitorButton, adminDeleteVisitorButton,
+                adminEditAssetButton, adminDeleteAssetButton
+        );
+        controls.forEach(button -> {
+            button.setVisible(isAdmin);
+            button.setManaged(isAdmin);
+        });
     }
 
     private void setupTables() {
@@ -100,7 +168,7 @@ public class WardenDashboardController {
         attStudentCol.setCellValueFactory(new PropertyValueFactory<>("studentName"));
         attActionCol.setCellValueFactory(new PropertyValueFactory<>("action"));
         attGateCol.setCellValueFactory(new PropertyValueFactory<>("gate"));
-        attTimeCol.setCellValueFactory(new PropertyValueFactory<>("timestamp"));
+        attTimeCol.setCellValueFactory(new PropertyValueFactory<>("displayTimestamp"));
         attLateCol.setCellValueFactory(new PropertyValueFactory<>("lateStatus"));
 
         tkStudentCol.setCellValueFactory(new PropertyValueFactory<>("studentName"));
@@ -131,6 +199,82 @@ public class WardenDashboardController {
         astLocCol.setCellValueFactory(new PropertyValueFactory<>("location"));
         astQtyCol.setCellValueFactory(new PropertyValueFactory<>("quantity"));
         astCondCol.setCellValueFactory(new PropertyValueFactory<>("condition"));
+        announcementTitleCol.setCellValueFactory(new PropertyValueFactory<>("title"));
+        announcementMessageCol.setCellValueFactory(new PropertyValueFactory<>("message"));
+        announcementCreatedCol.setCellValueFactory(new PropertyValueFactory<>("createdAt"));
+        announcementRecipientsCol.setCellValueFactory(new PropertyValueFactory<>("recipients"));
+        announcementUnreadCol.setCellValueFactory(new PropertyValueFactory<>("unreadRecipients"));
+
+        emergencyStudentCol.setCellValueFactory(new PropertyValueFactory<>("studentName"));
+        emergencyUsnCol.setCellValueFactory(new PropertyValueFactory<>("studentUsn"));
+        emergencyRoomCol.setCellValueFactory(new PropertyValueFactory<>("studentRoom"));
+        emergencyTypeCol.setCellValueFactory(new PropertyValueFactory<>("emergencyType"));
+        emergencyDescriptionCol.setCellValueFactory(new PropertyValueFactory<>("description"));
+        emergencyLocationCol.setCellValueFactory(new PropertyValueFactory<>("location"));
+        emergencyTimeCol.setCellValueFactory(new PropertyValueFactory<>("createdAt"));
+        emergencyStatusCol.setCellValueFactory(new PropertyValueFactory<>("status"));
+        emergencyTable.setRowFactory(table -> new TableRow<>() {
+            @Override protected void updateItem(Emergency item, boolean empty) {
+                super.updateItem(item, empty);
+                setStyle(!empty && item != null && ("ACTIVE".equals(item.getStatus()) || "ACKNOWLEDGED".equals(item.getStatus()))
+                        ? "-fx-background-color: #fee2e2; -fx-font-weight: bold;" : "");
+            }
+        });
+    }
+
+    @FXML
+    private void loadAnnouncements() {
+        if (!isAdmin || announcementTable == null) return;
+        TaskRunner.run(() -> ApiClient.getList("/notifications/broadcasts", new TypeReference<List<Notification>>() {}),
+                list -> announcementTable.setItems(FXCollections.observableArrayList(list)));
+    }
+
+    @FXML
+    private void publishAnnouncement() {
+        String title = announcementTitleField.getText() == null ? "" : announcementTitleField.getText().trim();
+        String message = announcementMessageArea.getText() == null ? "" : announcementMessageArea.getText().trim();
+        if (title.isEmpty() || message.isEmpty()) {
+            TaskRunner.showError("Validation", "Enter both an announcement title and message.");
+            return;
+        }
+        TaskRunner.run(() -> ApiClient.post("/notifications/broadcasts", Map.of("title", title, "message", message), Map.class), result -> {
+            announcementTitleField.clear();
+            announcementMessageArea.clear();
+            TaskRunner.showInfo("Announcement sent", "Sent to " + result.get("recipients") + " students.");
+            loadAnnouncements();
+            if (notificationCenter != null) notificationCenter.refreshCount();
+        });
+    }
+
+    @FXML
+    private void editSelectedAnnouncement() {
+        Notification selected = announcementTable.getSelectionModel().getSelectedItem();
+        if (selected == null) { TaskRunner.showError("Selection", "Select an announcement to edit."); return; }
+        Dialog<ButtonType> dialog = new Dialog<>();
+        dialog.setTitle("Edit Announcement");
+        ButtonType save = new ButtonType("Save Changes", ButtonBar.ButtonData.OK_DONE);
+        dialog.getDialogPane().getButtonTypes().addAll(save, ButtonType.CANCEL);
+        TextField title = new TextField(selected.getTitle());
+        TextArea message = new TextArea(selected.getMessage());
+        message.setPrefRowCount(5);
+        VBox fields = new VBox(8, new Label("Title"), title, new Label("Message"), message);
+        fields.setPadding(new Insets(10));
+        dialog.getDialogPane().setContent(fields);
+        dialog.showAndWait().filter(save::equals).ifPresent(choice -> {
+            if (title.getText().isBlank() || message.getText().isBlank()) {
+                TaskRunner.showError("Validation", "Title and message cannot be empty.");
+                return;
+            }
+            TaskRunner.run(() -> ApiClient.patch("/notifications/broadcasts/" + selected.getBroadcastId(),
+                    Map.of("title", title.getText().trim(), "message", message.getText().trim()), Map.class),
+                    result -> { TaskRunner.showInfo("Updated", String.valueOf(result.get("message"))); loadAnnouncements(); });
+        });
+    }
+
+    @FXML
+    private void deleteSelectedAnnouncement() {
+        Notification selected = announcementTable.getSelectionModel().getSelectedItem();
+        deleteSelected("announcement", selected, item -> "/notifications/broadcasts/" + item.getBroadcastId());
     }
 
     @FXML
@@ -141,8 +285,10 @@ public class WardenDashboardController {
         TaskRunner.run(() -> ApiClient.getList("/room-swap-requests", new TypeReference<List<RoomSwapRequest>>() {}),
                 list -> swapTable.setItems(FXCollections.observableArrayList(list)));
 
-        TaskRunner.run(() -> ApiClient.getList("/outpasses?status=PENDING", new TypeReference<List<Outpass>>() {}),
+        TaskRunner.run(() -> ApiClient.getList("/outpasses", new TypeReference<List<Outpass>>() {}),
                 list -> outpassTable.setItems(FXCollections.observableArrayList(list)));
+
+        refreshEmergencies();
 
         TaskRunner.run(() -> ApiClient.getList("/attendance/logs", new TypeReference<List<AttendanceLog>>() {}),
                 list -> attendanceTable.setItems(FXCollections.observableArrayList(list)));
@@ -163,7 +309,95 @@ public class WardenDashboardController {
                 list -> assetTable.setItems(FXCollections.observableArrayList(list)));
 
         loadTickets();
+        refreshDashboard();
     }
+
+    private void refreshEmergencies() {
+        TaskRunner.run(() -> ApiClient.getList("/emergencies", new TypeReference<List<Emergency>>() {}),
+                list -> emergencyTable.setItems(FXCollections.observableArrayList(list)));
+    }
+
+    @FXML private void acknowledgeSelectedEmergency() { updateEmergencyStatus("ACKNOWLEDGED"); }
+    @FXML private void resolveSelectedEmergency() { updateEmergencyStatus("RESOLVED"); }
+
+    private void updateEmergencyStatus(String status) {
+        Emergency selected = emergencyTable.getSelectionModel().getSelectedItem();
+        if (selected == null) {
+            TaskRunner.showError("Selection", "Select an emergency request first.");
+            return;
+        }
+        TaskRunner.run(() -> ApiClient.patch("/emergencies/" + selected.get_id() + "/status",
+                Map.of("status", status), Emergency.class),
+                result -> {
+                    TaskRunner.showInfo("Emergency updated", "Request status is now " + result.getStatus() + ".");
+                    refreshAll();
+                    if (notificationCenter != null) notificationCenter.refreshCount();
+                });
+    }
+
+    @FXML
+    private void refreshDashboard() {
+        TaskRunner.run(() -> ApiClient.get("/dashboard/stats", Map.class), this::renderDashboard,
+                error -> dashboardUpdatedAt.setText("Update failed: " + error.getMessage()));
+    }
+
+    private void renderDashboard(Map<?, ?> stats) {
+        statStudents.setText(value(stats, "students"));
+        statRooms.setText(value(stats, "rooms"));
+        statOccupiedBeds.setText(value(stats, "occupiedBeds"));
+        statAvailableBeds.setText(value(stats, "availableBeds"));
+        statPendingOutpasses.setText(value(stats, "pendingOutpasses"));
+        statApprovedOutpasses.setText(value(stats, "approvedOutpasses"));
+        statOpenComplaints.setText(value(stats, "openComplaints"));
+        statResolvedComplaints.setText(value(stats, "resolvedComplaints"));
+        statCheckIns.setText(value(stats, "checkInsToday"));
+        statCheckOuts.setText(value(stats, "checkOutsToday"));
+        statEmergencies.setText(Boolean.TRUE.equals(stats.get("emergencyFeatureAvailable"))
+                ? value(stats, "activeEmergencyRequests") : "Not configured");
+        statLostFound.setText(Boolean.TRUE.equals(stats.get("lostAndFoundFeatureAvailable"))
+                ? value(stats, "lostAndFound") : "Not implemented");
+
+        Map<?, ?> charts = (Map<?, ?>) stats.get("charts");
+        if (charts != null) {
+            List<PieChart.Data> beds = new java.util.ArrayList<>();
+            for (Object item : list(charts.get("bedOccupancy"))) {
+                Map<?, ?> row = (Map<?, ?>) item;
+                beds.add(new PieChart.Data(String.valueOf(row.get("name")), number(row.get("value"))));
+            }
+            bedOccupancyChart.setData(FXCollections.observableArrayList(beds));
+            fillMonthlyChart(monthlyComplaintsChart, complaintsMonthAxis, complaintsCountAxis, list(charts.get("monthlyComplaints")), "Complaints");
+            fillMonthlyChart(monthlyOutpassesChart, outpassesMonthAxis, outpassesCountAxis, list(charts.get("monthlyOutpasses")), "Outpasses");
+            fillStatusChart(list(charts.get("complaintStatuses")));
+        }
+        dashboardUpdatedAt.setText("Updated " + String.valueOf(stats.get("generatedAt")) + " · refreshes every 30 seconds");
+    }
+
+    private void fillMonthlyChart(BarChart<String, Number> chart, CategoryAxis axis, NumberAxis countAxis, List<?> rows, String seriesName) {
+        XYChart.Series<String, Number> series = new XYChart.Series<>();
+        series.setName(seriesName);
+        for (Object item : rows) {
+            Map<?, ?> row = (Map<?, ?>) item;
+            series.getData().add(new XYChart.Data<>(String.valueOf(row.get("month")), number(row.get("count"))));
+        }
+        chart.setData(FXCollections.observableArrayList(series));
+        countAxis.setForceZeroInRange(true);
+        axis.setTickLabelRotation(-35);
+    }
+
+    private void fillStatusChart(List<?> rows) {
+        XYChart.Series<String, Number> series = new XYChart.Series<>();
+        series.setName("Complaints");
+        for (Object item : rows) {
+            Map<?, ?> row = (Map<?, ?>) item;
+            series.getData().add(new XYChart.Data<>(String.valueOf(row.get("status")), number(row.get("count"))));
+        }
+        complaintStatusChart.setData(FXCollections.observableArrayList(series));
+        complaintStatusCountAxis.setForceZeroInRange(true);
+    }
+
+    private static List<?> list(Object value) { return value instanceof List<?> items ? items : List.of(); }
+    private static int number(Object value) { return value instanceof Number n ? n.intValue() : 0; }
+    private static String value(Map<?, ?> values, String key) { return values.containsKey(key) ? String.valueOf(values.get(key)) : "0"; }
 
     @FXML
     public void loadTickets() {
@@ -183,6 +417,7 @@ public class WardenDashboardController {
             TaskRunner.showError("Validation", "All allocation fields are required.");
             return;
         }
+
         TaskRunner.run(
             () -> ApiClient.post("/allocations", Map.of(
                     "studentId", sid, "block", block, "roomNumber", room, "bedNumber", bed
@@ -194,6 +429,21 @@ public class WardenDashboardController {
         );
     }
 
+    @FXML
+    private void handleRemoveAllocation() {
+        String sid = allocStudentIdField.getText().trim();
+        if (sid.isEmpty()) {
+            TaskRunner.showError("Validation", "Enter the student ID whose allocation should be removed.");
+            return;
+        }
+        if (!confirm("Remove Allocation", "Remove the current allocation for " + sid + "?")) return;
+        TaskRunner.run(() -> ApiClient.delete("/allocations/" + sid, Map.class),
+                res -> {
+                    TaskRunner.showInfo("Removed", String.valueOf(res.get("message")));
+                    refreshAll();
+                });
+    }
+
     @FXML private void handleApproveSwap() { decideSwap("APPROVED"); }
     @FXML private void handleRejectSwap() { decideSwap("REJECTED"); }
 
@@ -203,6 +453,7 @@ public class WardenDashboardController {
             TaskRunner.showError("Selection", "Please select a room swap request.");
             return;
         }
+
         TaskRunner.run(
             () -> ApiClient.patch("/room-swap-requests/" + selected.get_id() + "/decision",
                     Map.of("decision", decision), RoomSwapRequest.class),
@@ -211,6 +462,38 @@ public class WardenDashboardController {
                 refreshAll();
             }
         );
+    }
+
+    @FXML
+    private void handleEditSwap() {
+        RoomSwapRequest selected = swapTable.getSelectionModel().getSelectedItem();
+        if (selected == null) {
+            TaskRunner.showError("Selection", "Select a room swap request.");
+            return;
+        }
+        TextInputDialog dialog = new TextInputDialog(selected.getReason());
+        dialog.setTitle("Edit Room Swap");
+        dialog.setHeaderText("Update the request reason");
+        dialog.setContentText("Reason:");
+        Optional<String> result = dialog.showAndWait();
+        result.ifPresent(reason -> {
+            if (reason.trim().isEmpty()) {
+                TaskRunner.showError("Validation", "Reason cannot be empty.");
+                return;
+            }
+            TaskRunner.run(() -> ApiClient.patch("/room-swap-requests/" + selected.get_id(),
+                    Map.of("reason", reason.trim()), RoomSwapRequest.class),
+                    res -> {
+                        TaskRunner.showInfo("Updated", "Room swap request updated.");
+                        refreshAll();
+                    });
+        });
+    }
+
+    @FXML
+    private void handleDeleteSwap() {
+        deleteSelected("room swap request", swapTable.getSelectionModel().getSelectedItem(),
+                selected -> "/room-swap-requests/" + selected.get_id());
     }
 
     @FXML private void handleApproveOutpass() { decideOutpass("APPROVED"); }
@@ -222,6 +505,7 @@ public class WardenDashboardController {
             TaskRunner.showError("Selection", "Please select a pending outpass.");
             return;
         }
+
         TaskRunner.run(
             () -> ApiClient.patch("/outpasses/" + selected.get_id() + "/decision",
                     Map.of("decision", decision), Outpass.class),
@@ -230,6 +514,38 @@ public class WardenDashboardController {
                 refreshAll();
             }
         );
+    }
+
+    @FXML
+    private void handleEditOutpass() {
+        Outpass selected = outpassTable.getSelectionModel().getSelectedItem();
+        if (selected == null) {
+            TaskRunner.showError("Selection", "Select an outpass.");
+            return;
+        }
+        TextInputDialog dialog = new TextInputDialog(selected.getDestination());
+        dialog.setTitle("Edit Outpass");
+        dialog.setHeaderText("Update the destination");
+        dialog.setContentText("Destination:");
+        Optional<String> result = dialog.showAndWait();
+        result.ifPresent(destination -> {
+            if (destination.trim().isEmpty()) {
+                TaskRunner.showError("Validation", "Destination cannot be empty.");
+                return;
+            }
+            TaskRunner.run(() -> ApiClient.patch("/outpasses/" + selected.get_id(),
+                    Map.of("destination", destination.trim()), Outpass.class),
+                    res -> {
+                        TaskRunner.showInfo("Updated", "Outpass updated.");
+                        refreshAll();
+                    });
+        });
+    }
+
+    @FXML
+    private void handleDeleteOutpass() {
+        deleteSelected("outpass", outpassTable.getSelectionModel().getSelectedItem(),
+                selected -> "/outpasses/" + selected.get_id());
     }
 
     @FXML
@@ -242,6 +558,7 @@ public class WardenDashboardController {
             TaskRunner.showError("Validation", "Student ID and Action are required.");
             return;
         }
+
         TaskRunner.run(
             () -> ApiClient.post("/attendance/scan", Map.of(
                     "studentId", sid, "action", action,
@@ -254,6 +571,61 @@ public class WardenDashboardController {
                 refreshAll();
             }
         );
+    }
+
+    @FXML
+    private void handleVerifyOutpassQr() {
+        String token = qrScanField.getText() == null ? "" : qrScanField.getText().trim();
+        if (token.isEmpty()) {
+            qrVerificationMessage.setText("Scan or enter an outpass QR token.");
+            return;
+        }
+        String gate = attGateField.getText() == null || attGateField.getText().isBlank() ? "Main Gate" : attGateField.getText().trim();
+        TaskRunner.run(() -> ApiClient.post("/outpasses/verify-qr", Map.of("token", token, "gate", gate), Map.class), result -> {
+            boolean success = Boolean.TRUE.equals(result.get("success"));
+            qrVerificationMessage.setText(String.valueOf(result.get("message")));
+            qrVerificationMessage.setStyle(success ? "-fx-text-fill: #15803d; -fx-font-weight: bold;" : "-fx-text-fill: #dc2626; -fx-font-weight: bold;");
+            qrScanField.clear();
+            if (success) refreshAll();
+            qrScanField.requestFocus();
+        }, error -> {
+            qrVerificationMessage.setText("Verification failed: " + error.getMessage());
+            qrVerificationMessage.setStyle("-fx-text-fill: #dc2626; -fx-font-weight: bold;");
+            qrScanField.clear();
+            qrScanField.requestFocus();
+        });
+    }
+
+    @FXML
+    private void handleEditAttendance() {
+        AttendanceLog selected = attendanceTable.getSelectionModel().getSelectedItem();
+        if (selected == null) {
+            TaskRunner.showError("Selection", "Select an attendance log.");
+            return;
+        }
+        TextInputDialog dialog = new TextInputDialog(selected.getGate());
+        dialog.setTitle("Edit Attendance Log");
+        dialog.setHeaderText("Update the gate");
+        dialog.setContentText("Gate:");
+        Optional<String> result = dialog.showAndWait();
+        result.ifPresent(gate -> {
+            if (gate.trim().isEmpty()) {
+                TaskRunner.showError("Validation", "Gate cannot be empty.");
+                return;
+            }
+            TaskRunner.run(() -> ApiClient.patch("/attendance/logs/" + selected.get_id(),
+                    Map.of("gate", gate.trim()), AttendanceLog.class),
+                    res -> {
+                        TaskRunner.showInfo("Updated", "Attendance log updated.");
+                        refreshAll();
+                    });
+        });
+    }
+
+    @FXML
+    private void handleDeleteAttendance() {
+        deleteSelected("attendance log", attendanceTable.getSelectionModel().getSelectedItem(),
+                selected -> "/attendance/logs/" + selected.get_id());
     }
 
     @FXML
@@ -289,6 +661,7 @@ public class WardenDashboardController {
             TaskRunner.showError("Validation", "Student ID and Roll Call Status are required.");
             return;
         }
+
         TaskRunner.run(
             () -> ApiClient.post("/attendance/roll-call", Map.of("studentId", sid, "status", status), RollCall.class),
             res -> {
@@ -297,6 +670,28 @@ public class WardenDashboardController {
                 refreshAll();
             }
         );
+    }
+
+    @FXML
+    private void handleEditRollCall() {
+        RollCall selected = rollCallTable.getSelectionModel().getSelectedItem();
+        String status = rcStatusCombo.getValue();
+        if (selected == null || status == null) {
+            TaskRunner.showError("Selection", "Select a roll call record and a new status.");
+            return;
+        }
+        TaskRunner.run(() -> ApiClient.patch("/attendance/roll-call/" + selected.get_id(),
+                Map.of("status", status), RollCall.class),
+                res -> {
+                    TaskRunner.showInfo("Updated", "Roll call record updated.");
+                    refreshAll();
+                });
+    }
+
+    @FXML
+    private void handleDeleteRollCall() {
+        deleteSelected("roll call record", rollCallTable.getSelectionModel().getSelectedItem(),
+                selected -> "/attendance/roll-call/" + selected.get_id());
     }
 
     @FXML
@@ -309,6 +704,7 @@ public class WardenDashboardController {
             TaskRunner.showError("Validation", "All visitor fields are required.");
             return;
         }
+
         TaskRunner.run(
             () -> ApiClient.post("/visitors", Map.of(
                     "visitorName", name, "phone", phone, "visitingStudentId", sid, "purpose", purpose
@@ -319,6 +715,38 @@ public class WardenDashboardController {
                 refreshAll();
             }
         );
+    }
+
+    @FXML
+    private void handleEditVisitor() {
+        Visitor selected = visitorTable.getSelectionModel().getSelectedItem();
+        if (selected == null) {
+            TaskRunner.showError("Selection", "Select a visitor.");
+            return;
+        }
+        TextInputDialog dialog = new TextInputDialog(selected.getPurpose());
+        dialog.setTitle("Edit Visitor");
+        dialog.setHeaderText("Update the visit purpose");
+        dialog.setContentText("Purpose:");
+        Optional<String> result = dialog.showAndWait();
+        result.ifPresent(purpose -> {
+            if (purpose.trim().isEmpty()) {
+                TaskRunner.showError("Validation", "Purpose cannot be empty.");
+                return;
+            }
+            TaskRunner.run(() -> ApiClient.patch("/visitors/" + selected.get_id(),
+                    Map.of("purpose", purpose.trim()), Visitor.class),
+                    res -> {
+                        TaskRunner.showInfo("Updated", "Visitor record updated.");
+                        refreshAll();
+                    });
+        });
+    }
+
+    @FXML
+    private void handleDeleteVisitor() {
+        deleteSelected("visitor record", visitorTable.getSelectionModel().getSelectedItem(),
+                selected -> "/visitors/" + selected.get_id());
     }
 
     @FXML
@@ -369,6 +797,7 @@ public class WardenDashboardController {
             TaskRunner.showError("Selection", "Select an asset and a new condition.");
             return;
         }
+
         TaskRunner.run(
             () -> ApiClient.patch("/assets/" + selected.get_id(), Map.of("condition", cond), Asset.class),
             res -> {
@@ -379,7 +808,42 @@ public class WardenDashboardController {
     }
 
     @FXML
+    private void handleDeleteAsset() {
+        deleteSelected("asset", assetTable.getSelectionModel().getSelectedItem(),
+                selected -> "/assets/" + selected.get_id());
+    }
+
+    @FXML
+    private void handleDeleteTicket() {
+        deleteSelected("ticket", ticketTable.getSelectionModel().getSelectedItem(),
+                selected -> "/tickets/" + selected.get_id());
+    }
+
+    private <T> void deleteSelected(String label, T selected, java.util.function.Function<T, String> pathFor) {
+        if (selected == null) {
+            TaskRunner.showError("Selection", "Please select a " + label + ".");
+            return;
+        }
+        if (!confirm("Delete " + label, "Delete the selected " + label + "?")) return;
+        TaskRunner.run(() -> ApiClient.delete(pathFor.apply(selected), Map.class),
+                res -> {
+                    TaskRunner.showInfo("Deleted", String.valueOf(res.get("message")));
+                    refreshAll();
+                });
+    }
+
+    private boolean confirm(String title, String message) {
+        Alert alert = new Alert(Alert.AlertType.CONFIRMATION);
+        alert.setTitle(title);
+        alert.setHeaderText(null);
+        alert.setContentText(message);
+        return alert.showAndWait().orElse(ButtonType.CANCEL) == ButtonType.OK;
+    }
+
+    @FXML
     private void handleLogout() throws Exception {
+        if (notificationCenter != null) notificationCenter.stop();
+        if (dashboardRefreshTimer != null) dashboardRefreshTimer.stop();
         SessionManager.clear();
         MainApp.setScene("/com/hostel/fxml/login.fxml", 480, 520);
     }

@@ -103,4 +103,64 @@ router.get('/roll-call', authenticate, authorize('WARDEN', 'ADMIN'), async (req,
   }
 });
 
+router.patch('/logs/:id', authenticate, authorize('ADMIN'), async (req, res) => {
+  try {
+    const allowed = ['action', 'gate', 'timestamp', 'isLateReturn', 'remarks'];
+    const update = {};
+    for (const field of allowed) {
+      if (req.body[field] !== undefined) update[field] = req.body[field];
+    }
+    const log = await AttendanceLog.findByIdAndUpdate(req.params.id, update, {
+      new: true,
+      runValidators: true
+    }).populate('student', 'name userId block roomNumber');
+    if (!log) {
+      return res.status(404).json({ error: 'Attendance log not found.' });
+    }
+    res.json(log);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+router.delete('/logs/:id', authenticate, authorize('ADMIN'), async (req, res) => {
+  try {
+    const log = await AttendanceLog.findByIdAndDelete(req.params.id);
+    if (!log) {
+      return res.status(404).json({ error: 'Attendance log not found.' });
+    }
+    res.json({ message: 'Attendance log deleted.' });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+router.patch('/roll-call/:id', authenticate, authorize('ADMIN'), async (req, res) => {
+  try {
+    const record = await RollCall.findByIdAndUpdate(
+      req.params.id,
+      { status: req.body.status },
+      { new: true, runValidators: true }
+    ).populate('student', 'name userId block roomNumber');
+    if (!record) {
+      return res.status(404).json({ error: 'Roll call record not found.' });
+    }
+    res.json(record);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+router.delete('/roll-call/:id', authenticate, authorize('ADMIN'), async (req, res) => {
+  try {
+    const record = await RollCall.findByIdAndDelete(req.params.id);
+    if (!record) {
+      return res.status(404).json({ error: 'Roll call record not found.' });
+    }
+    res.json({ message: 'Roll call record deleted.' });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
 module.exports = router;

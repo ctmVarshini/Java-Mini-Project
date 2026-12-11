@@ -11,6 +11,11 @@ const userSchema = new mongoose.Schema(
       enum: ['STUDENT', 'WARDEN', 'ADMIN'],
       default: 'STUDENT'
     },
+    gender: {
+      type: String,
+      enum: ['FEMALE', 'MALE', 'OTHER'],
+      default: 'OTHER'
+    },
     phone: { type: String, default: '' },
     block: { type: String, default: null },
     roomNumber: { type: String, default: null },

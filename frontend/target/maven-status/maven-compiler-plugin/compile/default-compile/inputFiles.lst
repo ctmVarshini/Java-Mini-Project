@@ -6,9 +6,11 @@ C:\Users\C T M Varshini\OneDrive\Desktop\Java Project\frontend\src\main\java\com
 C:\Users\C T M Varshini\OneDrive\Desktop\Java Project\frontend\src\main\java\com\hostel\model\Asset.java
 C:\Users\C T M Varshini\OneDrive\Desktop\Java Project\frontend\src\main\java\com\hostel\model\AttendanceLog.java
 C:\Users\C T M Varshini\OneDrive\Desktop\Java Project\frontend\src\main\java\com\hostel\model\Bed.java
+C:\Users\C T M Varshini\OneDrive\Desktop\Java Project\frontend\src\main\java\com\hostel\model\Emergency.java
 C:\Users\C T M Varshini\OneDrive\Desktop\Java Project\frontend\src\main\java\com\hostel\model\Invoice.java
 C:\Users\C T M Varshini\OneDrive\Desktop\Java Project\frontend\src\main\java\com\hostel\model\LoginResponse.java
 C:\Users\C T M Varshini\OneDrive\Desktop\Java Project\frontend\src\main\java\com\hostel\model\MessMenu.java
+C:\Users\C T M Varshini\OneDrive\Desktop\Java Project\frontend\src\main\java\com\hostel\model\Notification.java
 C:\Users\C T M Varshini\OneDrive\Desktop\Java Project\frontend\src\main\java\com\hostel\model\Outpass.java
 C:\Users\C T M Varshini\OneDrive\Desktop\Java Project\frontend\src\main\java\com\hostel\model\RollCall.java
 C:\Users\C T M Varshini\OneDrive\Desktop\Java Project\frontend\src\main\java\com\hostel\model\Room.java
@@ -17,5 +19,6 @@ C:\Users\C T M Varshini\OneDrive\Desktop\Java Project\frontend\src\main\java\com
 C:\Users\C T M Varshini\OneDrive\Desktop\Java Project\frontend\src\main\java\com\hostel\model\User.java
 C:\Users\C T M Varshini\OneDrive\Desktop\Java Project\frontend\src\main\java\com\hostel\model\Visitor.java
 C:\Users\C T M Varshini\OneDrive\Desktop\Java Project\frontend\src\main\java\com\hostel\util\ApiClient.java
+C:\Users\C T M Varshini\OneDrive\Desktop\Java Project\frontend\src\main\java\com\hostel\util\NotificationCenter.java
 C:\Users\C T M Varshini\OneDrive\Desktop\Java Project\frontend\src\main\java\com\hostel\util\SessionManager.java
 C:\Users\C T M Varshini\OneDrive\Desktop\Java Project\frontend\src\main\java\com\hostel\util\TaskRunner.java
